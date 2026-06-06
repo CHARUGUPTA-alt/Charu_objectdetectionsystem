@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEEPRESCUE AI SYSTEM</title>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            text-align: center;
+            background: linear-gradient(to right, #000428, #004e92);
+            color: white;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1 {
+            font-size: 60px;
+            margin-top: 20px;
+        }
+
+        .container {
+            background: linear-gradient(to right, #ff416c, #7a30a6);
+            padding: 30px;
+            border-radius: 15px;
+            width: 70%;
+            margin: auto;
+            margin-top: 30px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .custom-file-upload {
+            display: inline-block;
+            padding: 10px 20px;
+            background: white;
+            color: black;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button {
+            background: white;
+            color: black;
+            padding: 10px 20px;
+            border-radius: 5px;
+            margin-top: 10px;
+            cursor: pointer;
+            border: none;
+        }
+
+        button:hover {
+            background: #ddd;
+        }
+
+        .preview-container img,
+        .preview-container video {
+            max-width: 100%;
+            margin-top: 15px;
+            border-radius: 10px;
+        }
+
+        .spinner {
+            display: none;
+            margin-top: 20px;
+            font-size: 18px;
+        }
+
+        .result-box {
+            margin-top: 20px;
+            background: rgba(0,0,0,0.4);
+            padding: 15px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>OBJECT DETECTION SYSTEM</h1>
+
+<div class="container">
+
+    <label class="custom-file-upload">
+        <input
+            type="file"
+            id="fileUpload"
+            accept=".jpg,.jpeg,.png,.mp4,.avi,.mov"
+            onchange="previewFile(event)">
+        Choose File
+    </label>
+
+    <p>Upload Image or Video for Detection</p>
+
+    <div class="preview-container">
+
+        <img
+            id="imgPreview"
+            style="display:none;">
+
+        <video
+            id="videoPreview"
+            controls
+            width="500"
+            style="display:none;">
+        </video>
+
+    </div>
+
+    <button onclick="submitImage()">Submit</button>
+
+    <div class="spinner" id="loadingSpinner">
+        Processing...
+    </div>
+
+    <div id="resultContainer"></div>
+
+</div>
+
+<script>
+
+function previewFile(event) {
+
+    let file = event.target.files[0];
+
+    let imgPreview =
+        document.getElementById("imgPreview");
+
+    let videoPreview =
+        document.getElementById("videoPreview");
+
+    if (!file) return;
+
+    let fileType = file.type;
+
+    let reader = new FileReader();
+
+    reader.onload = function() {
+
+        if (fileType.startsWith("image")) {
+
+            imgPreview.src = reader.result;
+
+            imgPreview.style.display = "block";
+
+            videoPreview.style.display = "none";
+        }
+
+        else if (fileType.startsWith("video")) {
+
+            videoPreview.src = reader.result;
+
+            videoPreview.style.display = "block";
+
+            imgPreview.style.display = "none";
+        }
+    };
+
+    reader.readAsDataURL(file);
+}
+
+function submitImage() {
+
+    let fileInput =
+        document.getElementById('fileUpload');
+
+    let file =
+        fileInput.files[0];
+
+    if (!file) {
+
+        alert("Please upload an image or video!");
+        return;
+    }
+
+    let formData = new FormData();
+
+    let endpoint = "";
+
+    if (file.type.startsWith("image")) {
+
+        formData.append("image", file);
+
+        endpoint = "/detect";
+    }
+
+    else if (file.type.startsWith("video")) {
+
+        formData.append("video", file);
+
+        endpoint = "/detect_video";
+    }
+
+    else {
+
+        alert("Only Image and Video files are supported!");
+        return;
+    }
+
+    let loading =
+        document.getElementById('loadingSpinner');
+
+    let resultContainer =
+        document.getElementById('resultContainer');
+
+    loading.style.display = "block";
+
+    resultContainer.innerHTML = "";
+
+    fetch(endpoint, {
+
+        method: 'POST',
+        body: formData
+
+    })
+
+    .then(response => response.json())
+
+    .then(data => {
+
+        console.log(data);
+
+        loading.style.display = "none";
+
+        if (data.status === "success") {
+
+            // VIDEO RESULT
+
+           // VIDEO RESULT
+if (data.video) {
+    console.log("Video File:", data.video);
+
+    resultContainer.innerHTML = `
+        <div class="result-box">
+            <h3>🎥 Video Detection Result</h3>
+            <p><b>👤 People:</b> ${data.people}</p>
+
+            <video
+                id="resultVideo"
+                width="700"
+                controls
+                style="display:block; margin:auto;">
+                <source src="/static/${data.video}?t=${Date.now()}" type="video/mp4">
+            </video>
+
+            <br><br>
+
+            <a href="/static/${data.video}" 
+               download="detected_video.mp4"
+               style="display: inline-block; padding: 10px 20px; background: #004e92; color: white; text-decoration: none; border-radius: 5px;">
+               📥 Download Processed Video
+            </a>
+        </div>
+    `;
+
+    let vid = document.getElementById("resultVideo");
+    console.log("Video Element:", vid);
+    vid.load();
+    return;
+}
+
+            // IMAGE RESULT
+
+            resultContainer.innerHTML = `
+                <div class="result-box">
+
+                    <h3>🚨 Detection Results</h3>
+
+                    <p><b>👤 People:</b> ${data.people}</p>
+                    <p><b>🚗 Cars:</b> ${data.cars}</p>
+                    <p><b>📦 Others:</b> ${data.others}</p>
+
+                    <p><b>Objects:</b> ${data.objects}</p>
+
+                    <img
+                        src="/static/${data.image}"
+                        width="500">
+
+                </div>
+            `;
+
+            if (data.alert) {
+
+                alert("ALERT: More than 4 people detected!");
+
+                let audio =
+                    new Audio("/static/Alarm-beeping-sound.mp3");
+
+                audio.play();
+            }
+
+        }
+
+        else {
+
+            resultContainer.innerHTML =
+                `<p>${data.error}</p>`;
+        }
+
+    })
+
+    .catch(error => {
+
+        loading.style.display = "none";
+
+        console.error(error);
+
+        resultContainer.innerHTML =
+            `<p>Error: ${error}</p>`;
+    });
+}
+
+</script>
+
+</body>
+</html>
